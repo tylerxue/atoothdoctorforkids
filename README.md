@@ -23,6 +23,5 @@ The optional Python generator overwrites the five HTML pages. Edit the template 
 
 ## Themes and sources
 The default uses the practice colors. Add ?theme=coastal to any page to preview the alternate palette. The script in dist/palette.js carries the color choice through navigation.
-Logo, tooth mascot, office mural, dentist portraits, first visit name, office contact details and profile information come from http://atoothdoctorforkids.com/ and its AlohaVisit.aspx, MeetTheDoctors.aspx and Contacts.aspx pages. Nunito is provided locally under the SIL Open Font License in dist/assets/OFL.txt.
-The two images clinic.webp and family.webp are AI-generated illustrations. Replace them with approved photos as needed. Confirm the current doctor roster, office details and copy before public launch. The website uses telephone scheduling. Review noindex before public launch.
+
 # atoothdoctorforkids
