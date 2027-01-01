@@ -654,8 +654,20 @@ h1, h2 { font-family: Nunito, sans-serif; font-weight: 900; }
     .words .button svg { display: none; }
     .aloha { bottom: 27%; }
 }
-@media (min-width: 1850px) {
-    .mirror { min-height: 46vw; }
+/* Extend the soft bathroom background beyond the portrait on wide displays.
+   Keep the mirror at its original maximum height and the portrait proportional. */
+@media (min-width: 1940px) {
+    .reflection::before {
+        content: "";
+        position: absolute;
+        inset: -32px -32px -32px calc(70% + 490px);
+        background: url(assets/brushing.webp) right center / 1800% 107% no-repeat;
+        filter: blur(22px);
+    }
+    .portrait {
+        mask-image: linear-gradient(90deg, transparent, black 9%, black 96%, transparent);
+    }
+    .aloha { left: max(51%, 70% - 320px); }
 }
 @media (max-width: 965px) and (min-width: 741px) {
     .aloha { left: 48%; bottom: 19%; }
