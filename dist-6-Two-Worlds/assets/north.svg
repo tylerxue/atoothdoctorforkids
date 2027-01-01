@@ -1,0 +1,6 @@
+<svg viewBox="0 0 140 108" fill="none" stroke="#348a78" stroke-width="2.05" stroke-linejoin="round" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg">
+    <!-- A beach lookout and the Pacific -->
+    <circle cx="104" cy="38" r="19" fill="#ffda89" stroke="none"/>
+    <path d="M40 79h65M47 79l-4 15m53-15 4 15M52 79V42h37v37M47 42l23-14 24 14ZM70 28V9l17 5-17 5M52 49h37m-37 12h37M63 49v12m15-12v12M44 79V68h54v11m-37-11v11m20-11v11M44 70 18 94m34-15L36 94m-9-8h16"/>
+    <path d="M8 95q8-5 16 0t16 0 16 0 16 0 16 0 16 0 16 0 14 0M44 103q8-5 16 0t16 0 16 0M10 40q6 0 9 5 2-5 8-5m-2-12q5 0 7 4 2-4 6-4"/>
+</svg>
