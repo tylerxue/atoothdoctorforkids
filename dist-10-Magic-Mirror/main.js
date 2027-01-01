@@ -96,67 +96,62 @@ for (const button of document.querySelectorAll('.copy-address')) {
 
 document.documentElement.classList.add('js');
 
-// The reflected reef and foreground brushes move in opposite directions.
-// All wiping happens on a transparent canvas, separate from the reflection.
+// Only the fog is painted on canvas. The reflection and the real practice
+// mascot stay in the document, with no camera or image upload required.
 const glass = document.querySelector('.glass');
 if (glass) {
     const canvas = glass.querySelector('.mist');
     const ctx = canvas.getContext('2d');
-    const input = glass.querySelector('.touch');
+    const touch = glass.querySelector('.touch');
     const tools = glass.querySelector('.tools');
-    const tip = glass.querySelector('.tip');
-    const clear = glass.querySelector('.reveal');
-    const reset = glass.querySelector('.again');
-    const bubbles = glass.querySelector('.bubbles');
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const fog = new Image();
+    const button = glass.querySelector('.reveal');
+    const label = button.querySelector('span');
+    const status = glass.querySelector('.mirror-status');
+    const child = glass.querySelector('.brushing');
+    const smile = glass.querySelector('.smile');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const small = matchMedia('(max-width: 740px)');
-    let width, height, previous, clearFrame;
+    const fog = new Image();
+    let width, height, previous, frame, timer;
     let state = 'peek';
 
-    for (let n=0; n<19; n++) {
-        const bubble = document.createElement('i');
-        bubble.style.left = (9 + n*47 % 88) + '%';
-        bubble.style.bottom = (4 + n*19 % 61) + '%';
-        bubble.style.setProperty('--size', 9 + n*13%38 + 'px');
-        bubble.style.setProperty('--time', 6 + n%7 + 's');
-        bubble.style.setProperty('--delay', -(n*7%13) + 's');
-        bubbles.append(bubble);
+    // Track distinct areas on a small grid instead of repeatedly sampling
+    // the full-resolution mirror or counting duplicate strokes.
+    const columns = 56;
+    const rows = 32;
+    const marks = new Set();
+    function measure(x, y, radius) {
+        const left = small.matches ? 0 : width * .42;
+        const dx = (width-left)/columns;
+        const dy = height/rows;
+        const start = Math.max(0,Math.floor((x-left-radius)/dx));
+        const end = Math.min(columns,Math.ceil((x-left+radius)/dx));
+        for (let i=start; i<end; i++) {
+            const delta = x-left-(i+.5)*dx;
+            const extent = Math.sqrt(Math.max(0,radius*radius-delta*delta));
+            const first = Math.max(0,Math.ceil((y-extent)/dy-.5));
+            const last = Math.min(rows,Math.ceil((y+extent)/dy-.5));
+            for (let j=first; j<last; j++) marks.add(j*columns+i);
+        }
     }
 
     function wipe(x,y,radius) {
         const brush = ctx.createRadialGradient(x,y,0,x,y,radius);
         brush.addColorStop(0,'rgba(0,0,0,1)');
-        brush.addColorStop(.71,'rgba(0,0,0,1)');
-        brush.addColorStop(.91,'rgba(0,0,0,.54)');
+        brush.addColorStop(.72,'rgba(0,0,0,1)');
+        brush.addColorStop(.91,'rgba(0,0,0,.50)');
         brush.addColorStop(1,'rgba(0,0,0,0)');
         ctx.fillStyle = brush;
         ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
     }
 
-    function line(a,b,radius) {
-        const steps = Math.max(1, Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(radius*.22)));
+    function line(a,b,radius,track=false) {
+        const steps = Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(radius*.23)));
         for (let i=1; i<=steps; i++) {
             const x = a.x+(b.x-a.x)*i/steps;
             const y = a.y+(b.y-a.y)*i/steps;
             wipe(x,y,radius);
-        }
-    }
-
-    // A first set of wide, imperfect hand swipes gives a glimpse of the turtle.
-    function peek() {
-        const cx = width*(small.matches ? .565 : .72);
-        const cy = height*(small.matches ? .374 : .354);
-        const span = Math.min(width*(small.matches ? .87 : .414), height*1.04);
-        const radius = Math.min(height*.133,span*.211);
-        for (const [a,b,y,slant] of [
-            [-.18,.29,-.12,-.032],
-            [-.34,.363,-.006,-.029],
-            [-.32,.266,.129,-.043]
-        ]) {
-            const start = {x:cx+span*a, y:cy+height*(y-slant)};
-            const end = {x:cx+span*b, y:cy+height*(y+slant)};
-            line(start,end,radius);
+            if (track) measure(x,y,radius*.93);
         }
     }
 
@@ -166,22 +161,36 @@ if (glass) {
         ctx.globalCompositeOperation = 'destination-out';
     }
 
+    // Leave the brush behind the mist until the first wipe.
+    function peek() {
+        const cx = width*(small.matches ? .56 : .70);
+        const unit = height;
+        for (const [x1,y1,x2,y2,r] of [
+            [-.127,.315,.132,.261,.087],
+            [-.184,.414,.177,.357,.091]
+        ]) {
+            line({x:cx+unit*x1,y:unit*y1},{x:cx+unit*x2,y:unit*y2},unit*r);
+        }
+    }
+
     function resize() {
         const w = glass.clientWidth;
         const h = glass.clientHeight;
-        if (w===width && h===height) return;
+        if (!w || !h || (w===width && h===height)) return;
         const old = document.createElement('canvas');
-        old.width = canvas.width;
-        old.height = canvas.height;
-        if (state==='wiping') old.getContext('2d').drawImage(canvas,0,0);
+        if (state==='wiping') {
+            old.width = canvas.width;
+            old.height = canvas.height;
+            old.getContext('2d').drawImage(canvas,0,0);
+        }
         width = w;
         height = h;
-        const scale = Math.min(devicePixelRatio,1.6,2600/w);
+        const scale = Math.min(devicePixelRatio,1.65,2700/w);
         canvas.width = Math.round(w*scale);
         canvas.height = Math.round(h*scale);
         ctx.scale(scale,scale);
         if (state==='wiping') ctx.drawImage(old,0,0,width,height);
-        else if (state!=='clear') {
+        else if (state==='peek' || state==='fog') {
             paintFog();
             if (state==='peek') peek();
         }
@@ -189,62 +198,92 @@ if (glass) {
         previous = null;
     }
 
-    function move(event) {
-        if (state==='clear') return;
-        const rect = input.getBoundingClientRect();
-        const p = {x:event.clientX-rect.left,y:event.clientY-rect.top};
-        if (!motion.matches) {
-            glass.style.setProperty('--sway', (p.x/width-.5)*-24+'px');
-            glass.style.setProperty('--rise', (p.y/height-.5)*-12+'px');
-            glass.style.setProperty('--cup', (p.x/width-.5)*12+'px');
-        }
-        if (p.x < width*.405 && !small.matches) { previous = null; return; }
-        const size = Math.max(36,Math.min(78,height*.115));
-        line(previous || p,p,size);
-        previous = p;
-        state = 'wiping';
-        glass.classList.add('touched');
+    function finish() {
+        state = 'finished';
+        glass.classList.add('finished');
+        label.textContent = 'Wipe again';
+        child.alt = '';
+        smile.alt = 'A big smile with sparkling teeth and the Hawaiian tooth mascot';
+        status.textContent = 'The child finishes brushing and smiles. The Hawaiian tooth mascot appears.';
     }
 
-    function fogAgain() {
-        cancelAnimationFrame(clearFrame);
+    function reveal() {
+        state = 'revealing';
+        glass.classList.add('clear');
+        label.textContent = 'Show smile';
+        const start = performance.now();
+        const sweep = now => {
+            const t = reduced.matches ? 1 : Math.min(1, Math.max(0,(now-start)/780));
+            if (t === 1) {
+                ctx.clearRect(0,0,width,height);
+                timer = setTimeout(finish, reduced.matches ? 850 : 720);
+            } else {
+                const radius = 1 + t*t*Math.hypot(width,height)*1.18;
+                wipe(width*(small.matches ? .56 : .7),height*.48,radius);
+                frame = requestAnimationFrame(sweep);
+            }
+        };
+        frame = requestAnimationFrame(sweep);
+    }
+
+    function move(event) {
+        if (state==='finished' || state==='revealing' || !event.isPrimary) return;
+        const rect = touch.getBoundingClientRect();
+        const p = {x:event.clientX-rect.left, y:event.clientY-rect.top};
+        if (p.x < width*.41 && !small.matches) { previous = null; return; }
+        if (!reduced.matches) {
+            glass.style.setProperty('--sway',(p.x/width-.5)*-14+'px');
+            glass.style.setProperty('--rise',(p.y/height-.5)*-8+'px');
+            glass.style.setProperty('--cup',(p.x/width-.5)*10+'px');
+        }
+        const radius = Math.max(36,Math.min(width*.14,height*.135));
+        line(previous || p,p,radius,true);
+        previous = p;
+        const goal = state==='peek' ? .24 : .34;
+        if (state!=='wiping') glass.dataset.goal = goal;
+        state = 'wiping';
+        if (marks.size > columns*rows*.06) glass.classList.add('touched');
+        if (marks.size >= columns*rows*Number(glass.dataset.goal)) reveal();
+    }
+
+    function reset() {
         state = 'fog';
         previous = null;
-        glass.classList.remove('clear','touched');
-        clear.querySelector('span').textContent = 'Clear the fog';
-        clear.disabled = false;
-        tip.textContent = 'Find the turtle!';
+        marks.clear();
         paintFog();
+        glass.classList.remove('touched','clear','finished');
+        label.textContent = 'Clear the fog';
+        status.textContent = 'Fog covers the mirror again. Wipe it or use Clear the fog.';
+        child.alt = 'A child brushing her teeth in the mirror';
+        smile.alt = '';
     }
 
-    function clearMirror() {
-        state = 'clear';
-        glass.classList.add('clear','touched');
-        const start = performance.now();
-        const finish = now => {
-            const fraction = motion.matches ? 1 : Math.min(1,Math.max(0,(now-start)/650));
-            if (fraction === 1) {
-                ctx.clearRect(0,0,width,height);
-                clear.querySelector('span').textContent = 'Fog it up';
-                return;
-            }
-            wipe(width*(small.matches ? .56 : .72),height*.4,1+fraction*Math.hypot(width,height)*1.15);
-            clearFrame = requestAnimationFrame(finish);
-        };
-        clearFrame = requestAnimationFrame(finish);
-    }
-
-    fog.onload = () => {
+    function activate() {
         resize();
         new ResizeObserver(resize).observe(glass);
+        glass.classList.add('ready');
         tools.hidden = false;
-        input.addEventListener('pointerdown', move);
-        input.addEventListener('pointermove', move);
+        touch.addEventListener('pointerdown',move);
+        touch.addEventListener('pointermove',move);
         for (const action of ['pointerleave','pointerup','pointercancel']) {
-            input.addEventListener(action, () => { previous = null; });
+            touch.addEventListener(action,() => { previous = null; });
         }
-        reset.addEventListener('click',fogAgain);
-        clear.addEventListener('click',() => state==='clear' ? fogAgain() : clearMirror());
-    };
+        button.addEventListener('click',() => {
+            if (state==='finished') reset();
+            else if (state==='revealing') {
+                cancelAnimationFrame(frame);
+                clearTimeout(timer);
+                ctx.clearRect(0,0,width,height);
+                finish();
+            } else reveal();
+        });
+    }
+
     fog.src = 'assets/fog.webp';
+    Promise.all([fog.decode(), child.decode(), smile.decode()]).then(activate).catch(() => {
+        // Keep the illustration and navigation usable if an asset fails.
+        canvas.hidden = true;
+        touch.hidden = true;
+        if (!child.naturalWidth && smile.naturalWidth) glass.classList.add('finished');
+    });
 }
